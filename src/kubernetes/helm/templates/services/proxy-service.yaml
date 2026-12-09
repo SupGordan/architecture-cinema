@@ -25,7 +25,37 @@ spec:
     spec:
       containers:
       - name: proxy-service
-        ..... тут
+        image: {{ .Values.proxyService.image.repository }}:{{ .Values.proxyService.image.tag }}
+        imagePullPolicy: {{ .Values.proxyService.image.pullPolicy }}
+        ports:
+        - containerPort: {{ .Values.proxyService.service.targetPort }}
+        env:
+        - name: PORT
+          value: "{{ .Values.proxyService.service.targetPort }}"
+        - name: DB_CONNECTION_STRING
+          value: "postgres://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=disable"
+        - name: MONOLITH_URL
+          value: "{{ .Values.proxyService.service.monolithUrl }}"
+        - name: MOVIES_SERVICE_URL
+          value: "{{ .Values.proxyService.service.moviesServiceUrl }}"
+        - name: EVENTS_SERVICE_URL
+          value: "{{ .Values.proxyService.service.eventsServiceUrl }}"
+        - name: GRADUAL_MIGRATION
+          value: "{{ .Values.proxyService.service.gradualMigration }}"
+        - name: MOVIES_MIGRATION_PERCENT
+          value: "{{ .Values.proxyService.service.moviesMigrationPercent }}" 
+
+          
+        envFrom:
+        - configMapRef:
+            name: cinemaabyss-config
+        - secretRef:
+            name: cinemaabyss-secrets
+        resources:
+          {{- toYaml .Values.moviesService.resources | nindent 10 }}
+      restartPolicy: Always
+      imagePullSecrets:
+        - name: dockerconfigjson
 ---
 apiVersion: v1
 kind: Service
@@ -38,5 +68,9 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
   selector:
-    ... и тут
+    app: proxy-service
+  ports:
+  - port: {{ .Values.proxyService.service.port }}
+    targetPort: {{ .Values.proxyService.service.targetPort }}
+  type: {{ .Values.proxyService.service.type }}
 {{- end }}

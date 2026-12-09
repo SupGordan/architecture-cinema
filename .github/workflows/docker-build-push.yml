@@ -3,7 +3,12 @@ name: Docker Build and Push
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
+    paths:
+      - 'src/**'
+      - '.github/workflows/docker-build-push.yml'
+  pull_request:
+    branches: [ main, master ]
     paths:
       - 'src/**'
       - '.github/workflows/docker-build-push.yml'
@@ -56,6 +61,7 @@ jobs:
           context: ./src/monolith
           push: true
           tags: ${{ steps.meta-monolith.outputs.tags }}
+          platforms: linux/amd64,linux/arm64
           labels: ${{ steps.meta-monolith.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -78,8 +84,53 @@ jobs:
           context: ./src/microservices/movies
           push: true
           tags: ${{ steps.meta-movies.outputs.tags }}
+          platforms: linux/amd64,linux/arm64
           labels: ${{ steps.meta-movies.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      
+      - name: Extract metadata (tags, labels) for Event Service
+        id: meta-event
+        uses: docker/metadata-action@v4
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.EVENTS_SERVICE_IMAGE_NAME }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=short
+            type=ref,event=branch
+            latest
+
+      - name: Build and push Event Service Docker image
+        uses: docker/build-push-action@v4
+        with:
+          context: ./src/microservices/events
+          push: true
+          tags: ${{ steps.meta-event.outputs.tags }}
+          platforms: linux/amd64,linux/arm64
+          labels: ${{ steps.meta-event.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          
+      - name: Extract metadata (tags, labels) for Proxy Service
+        id: meta-proxy
+        uses: docker/metadata-action@v4
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.PROXY_SERVICE_IMAGE_NAME }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=short
+            type=ref,event=branch
+            latest
+
+      - name: Build and push Proxy Service Docker image
+        uses: docker/build-push-action@v4
+        with:
+          context: ./src/microservices/proxy
+          push: true
+          tags: ${{ steps.meta-proxy.outputs.tags }}
+          platforms: linux/amd64,linux/arm64
+          labels: ${{ steps.meta-proxy.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

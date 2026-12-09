@@ -5,7 +5,7 @@ global:
 
 # Image pull secrets
 imagePullSecrets:
-  dockerconfigjson: ewoJImF1dGhzIjogewoJCSJnaGNyLmlvIjogewoJCQkiYXV0aCI6
+  dockerconfigjson: ewogICJhdXRocyI6IHsKICAgICJodHRwczovL2luZGV4LmRvY2tlci5pby92MS8iOiB7fSwKICAgICJnaGNyLmlvIjogewoJImF1dGgiOiAiVTNWd1IyOXlaR0Z1T21kb2NGOVBTMHBxYUVkSVYyNW1PRlkxTlVOeFFtaHdSbEpaVHpGaFZHbHlZMk16YVhadmVYRT0iCn0KICB9LAogICJjcmVkc1N0b3JlIjogImRlc2t0b3AiCn0K
 # Database configuration
 database:
   host: postgres
@@ -33,7 +33,7 @@ database:
 monolith:
   enabled: true
   image:
-    repository: ghcr.io/db-exp/cinemaabysstest/monolith
+    repository: ghcr.io/supgordan/architecture-cinema/monolith
     tag: latest
     pullPolicy: Always
   replicas: 1
@@ -53,7 +53,7 @@ monolith:
 proxyService:
   enabled: true
   image:
-    repository: ghcr.io/db-exp/cinemaabysstest/proxy-service
+    repository: ghcr.io/supgordan/architecture-cinema/proxy-service
     tag: latest
     pullPolicy: Always
   replicas: 1
@@ -68,12 +68,17 @@ proxyService:
     port: 80
     targetPort: 8000
     type: ClusterIP
+    monolithUrl: http://monolith:8080
+    moviesServiceUrl: http://movies-service:8081
+    eventsServiceUrl: http://events-service:8082
+    gradualMigration: "true"
+    moviesMigrationPercent: "50"
 
 # Movies service configuration
 moviesService:
   enabled: true
   image:
-    repository: ghcr.io/db-exp/cinemaabysstest/movies-service
+    repository: ghcr.io/supgordan/architecture-cinema/movies-service
     tag: latest
     pullPolicy: Always
   replicas: 1
@@ -93,7 +98,7 @@ moviesService:
 eventsService:
   enabled: true
   image:
-    repository: ghcr.io/db-exp/cinemaabysstest/events-service
+    repository: ghcr.io/supgordan/architecture-cinema/events-service
     tag: latest
     pullPolicy: Always
   replicas: 1
@@ -113,17 +118,15 @@ eventsService:
 kafka:
   enabled: true
   image:
-    repository: wurstmeister/kafka
-    tag: 2.13-2.7.0
+    repository: apache/kafka
+    tag: latest
     pullPolicy: IfNotPresent
   replicas: 1
   resources:
-    limits:
-      cpu: 1000m
-      memory: 1Gi
     requests:
-      cpu: 200m
-      memory: 512Mi
+      memory: "512Mi"
+    limits:
+      memory: "1Gi"
   persistence:
     enabled: true
     size: 5Gi
@@ -139,30 +142,9 @@ kafka:
       partitions: 1
       replicationFactor: 1
 
-# Zookeeper configuration
-zookeeper:
-  enabled: true
-  image:
-    repository: wurstmeister/zookeeper
-    tag: latest
-    pullPolicy: IfNotPresent
-  replicas: 1
-  resources:
-    limits:
-      cpu: 500m
-      memory: 512Mi
-    requests:
-      cpu: 100m
-      memory: 256Mi
-  persistence:
-    enabled: true
-    size: 1Gi
-    accessMode: ReadWriteOnce
-
 # Ingress configuration
 ingress:
   enabled: true
-  className: nginx
   annotations:
     kubernetes.io/ingress.class: nginx
     nginx.ingress.kubernetes.io/ssl-redirect: "false"
