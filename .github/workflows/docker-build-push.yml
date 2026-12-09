@@ -61,6 +61,7 @@ jobs:
           context: ./src/monolith
           push: true
           tags: ${{ steps.meta-monolith.outputs.tags }}
+          platforms: linux/amd64,linux/arm64
           labels: ${{ steps.meta-monolith.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -83,6 +84,7 @@ jobs:
           context: ./src/microservices/movies
           push: true
           tags: ${{ steps.meta-movies.outputs.tags }}
+          platforms: linux/amd64,linux/arm64
           labels: ${{ steps.meta-movies.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -105,6 +107,7 @@ jobs:
           context: ./src/microservices/proxy
           push: true
           tags: ${{ steps.meta-event.outputs.tags }}
+          platforms: linux/amd64,linux/arm64
           labels: ${{ steps.meta-event.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -127,6 +130,7 @@ jobs:
           context: ./src/microservices/proxy
           push: true
           tags: ${{ steps.meta-proxy.outputs.tags }}
+          platforms: linux/amd64,linux/arm64
           labels: ${{ steps.meta-proxy.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
