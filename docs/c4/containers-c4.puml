@@ -1,0 +1,57 @@
+@startuml
+title Cinema Container Diagram
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Person(user, "User", "Пользователь кинобездны")
+
+System(CinemaSystem, "Cinema System", "Сервис Кинобездна")
+
+
+Container_Boundary(CinemaSystem, "Cinema System") {
+    Container(ApiGateway, "Api gateway", "Kong", "Принимает запросы от пользователей")
+    Container(UserService, "User Service", "Go", "Управляет пользователями")
+    Container(PaymentService, "Payment Service", "Go", "Управляет списаниями")
+    Container(SubscriptionService, "Subscription Service", "Go", "Управляет подписками и скидками")
+    Container(VideoService, "Video Service", "Go", "Управляет видео")
+    Container(VideoMetaService, "VideoMeta Service", "Go", "Управляет методанными видео")
+    Container(EventService, "Event Service", "Go", "Управляет событиями")
+   
+    
+    ComponentQueue(RabbitMQ, "RabbitMQ", "Буфер для рекомендательной системы")
+    ComponentQueue(Kafka, "Kafka", "Очерди для взаимодействия")
+
+    
+    ComponentDb(UserDB, "UserDB", "Postgres")
+    ComponentDb(SubscriptionDB, "SubscriptionDB", "Postgres")
+    ComponentDb(VideoDB, "VideoDB", "Postgres")
+    ComponentDb(VideoMetaDB, "VideoMetaDB", "Postgres")
+
+    ComponentDb(S3, "S3", "Ceph", "Хранит фильмы")
+}
+
+System_Ext(Payment, "Платежный шлюз")
+System_Ext(RecomendedSystem, "Система рекомендаций")
+System_Ext(OnlineCinema, "Онлайн кинотеатры")
+
+Rel(user, ApiGateway, "GetInfo")
+Rel(ApiGateway, UserService, "Get")
+Rel(ApiGateway, SubscriptionService, "GetAndStore")
+Rel(SubscriptionService, EventService, "store")
+Rel(EventService, Kafka, "")
+Rel(Kafka, PaymentService, "Get")
+Rel(PaymentService, Payment, "Pay")
+Rel(UserService, UserDB, "")
+Rel(SubscriptionService, SubscriptionDB, "")
+Rel(ApiGateway, VideoService, "")
+Rel(VideoService, VideoDB, "")
+Rel(VideoService, S3, "")
+Rel(VideoService, VideoMetaService, "")
+Rel(VideoMetaService, RabbitMQ, "")
+Rel(RabbitMQ, RecomendedSystem, "")
+Rel(VideoMetaService, VideoMetaDB, "")
+Rel(VideoService, OnlineCinema, "")
+
+@enduml
